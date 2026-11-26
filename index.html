@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boston Trip Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday travel tool, calm, few controls on screen at once
+   IDEA a Freedom Trail style red route line: each day is a line of stops with the travel between them
+   PICTURE the day's route strip, then a plain timeline you tap to open
+   COLOUR white ground, ink, brick red route, harbor blue drive, green walk, gold train
+   TYPE Barlow Condensed (transit signage) + Barlow
+   LAYOUT day pills, route band, timeline, category tiles; one column on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10161d);--ink:light-dark(#14202e,#e8edf2);--mute:light-dark(#5b6876,#9aa7b4);--line:light-dark(#e3e6ea,#26313d);--panel:light-dark(#f4f5f7,#17202a);--brick:light-dark(#b8382b,#e2614f);--blue:light-dark(#1d5f99,#5ea3e0);--green:light-dark(#2f7d4f,#5cbf85);--gold:light-dark(#8a5a00,#e7b84f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+body.lock{overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header{padding:22px 0 8px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:space-between}
+h1{font:700 clamp(30px,6vw,42px)/1.05 "Barlow Condensed",sans-serif;margin:0}
+.tot{font-size:14px;color:var(--mute)}
+.tot b{color:var(--ink);font-weight:600}
+.days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0 0}
+.days button{background:var(--panel);border:0;border-radius:12px;padding:8px 4px;min-height:56px;text-align:center}
+.days button[aria-pressed=true]{background:var(--brick);color:#fff}
+.days b{display:block;font:700 19px/1.1 "Barlow Condensed",sans-serif}
+.days small{font-size:13px;opacity:.85}
+.band{background:var(--panel);margin-top:14px;padding:16px 0 12px}
+.wx{font-size:15px;margin:0 0 12px}
+.wx b{font-weight:600}
+.route{overflow-x:auto;padding-bottom:4px}
+.rl{display:flex;align-items:flex-start;min-width:max-content}
+.st{width:92px;text-align:center;flex:none}
+.dot{width:16px;height:16px;border-radius:50%;border:4px solid var(--brick);background:var(--panel);margin:2px auto 6px}
+.st.fix .dot{background:var(--brick)}
+.st b{display:block;font-size:13px;line-height:1.2;font-weight:600}
+.seg{width:60px;flex:none;position:relative;height:20px}
+.seg i{position:absolute;left:-16px;right:-16px;top:8px;height:5px;border-radius:3px;background:var(--blue)}
+.seg.walk i{background:repeating-linear-gradient(90deg,var(--green) 0 7px,transparent 7px 11px)}
+.seg.rail i,.seg.t i{background:repeating-linear-gradient(90deg,var(--gold) 0 12px,transparent 12px 16px)}
+.seg em{position:absolute;top:18px;left:-16px;right:-16px;text-align:center;font-style:normal;font-size:13px;white-space:nowrap;color:var(--mute)}
+.rail{display:flex;gap:8px;align-items:center;font-size:15px;margin-top:10px;min-height:44px}
+.rail input{width:22px;height:22px;accent-color:var(--brick)}
+.tl{margin:8px 0 0;padding:0;list-style:none}
+.tl li{border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;background:none;border:0;padding:14px 0;text-align:left;min-height:64px}
+.row .t{font:700 20px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.row .n{font-weight:600;font-size:17px;line-height:1.25;display:block}
+.row .l{font-size:13px;color:var(--mute);display:block}
+.chip{font-size:13px;border-radius:99px;padding:3px 10px;background:var(--panel);white-space:nowrap}
+.chip.drive{color:var(--blue)}.chip.walk{color:var(--green)}.chip.rail,.chip.t{color:var(--gold)}
+.fixd .n::after{content:" · fixed";font-weight:400;font-size:13px;color:var(--mute)}
+.off .row{opacity:.45}
+.more{display:none;padding:0 0 16px 82px}
+li.open .more{display:block}
+li.open .row{padding-bottom:6px}
+.more p{margin:0 0 10px;color:var(--mute);font-size:15px}
+.warn{color:var(--brick);font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:44px;font-size:15px}
+.btn.pri{background:var(--brick);border-color:var(--brick);color:#fff;font-weight:600}
+.tiny{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
+label.f{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px;width:100%}
+textarea{min-height:56px;resize:vertical}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.addbar{margin:14px 0 0}
+.addbar .btn{width:100%;min-height:50px;font-size:16px}
+h2{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:34px 0 4px}
+.hint{color:var(--mute);font-size:15px;margin:0 0 12px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tile{background:var(--panel);border:0;border-radius:14px;padding:14px;text-align:left;min-height:76px;display:flex;flex-direction:column;justify-content:space-between}
+.tile b{font:700 19px/1.15 "Barlow Condensed",sans-serif}
+.tile span{font-size:13px;color:var(--mute)}
+.sheet{position:fixed;inset:0;background:rgba(10,15,20,.5);display:none;z-index:20}
+.sheet.on{display:flex;align-items:flex-end;justify-content:center}
+.pan{background:var(--bg);width:100%;max-width:640px;max-height:88vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;overflow:hidden}
+.ph{padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.ph .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.ph h3{margin:0;font:700 22px/1.15 "Barlow Condensed",sans-serif}
+.pb{overflow-y:auto;padding:6px 16px 28px;flex:1}
+.pb h4{margin:16px 0 6px;font-size:13px;color:var(--mute);font-weight:600}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 0;text-align:left;min-height:60px}
+.opt b{font-size:16px;font-weight:600}
+.opt small{grid-column:1;font-size:13px;color:var(--mute)}
+.opt .go{grid-row:1/3;grid-column:2;background:var(--brick);color:#fff;border-radius:99px;width:36px;height:36px;display:grid;place-items:center;font-size:20px;font-weight:600}
+.opt.cur .go{background:var(--panel);color:var(--mute);font-size:14px;width:auto;padding:0 10px}
+.back{background:none;border:0;color:var(--blue);padding:8px 0;min-height:40px;font-size:15px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:15px;opacity:0;pointer-events:none;z-index:30;white-space:nowrap}
+.toast.on{opacity:1}
+footer{padding:30px 0 40px;color:var(--mute);font-size:13px}
+@media(min-width:620px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:420px){.row{grid-template-columns:58px minmax(0,1fr) auto;gap:10px}.more{padding-left:68px}}
+@media(prefers-reduced-motion:no-preference){.toast{transition:opacity .2s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Boston Trip Planner</h1><div class="tot">Driving: <b id="tDay"></b> today · <b id="tAll"></b> all trip</div></header>
+  <nav class="days" id="days"></nav>
+</div>
+<section class="band"><div class="wrap">
+  <p class="wx" id="wx"></p>
+  <div class="route"><div class="rl" id="route"></div></div>
+  <label class="rail"><input type="checkbox" id="rail"> Taking the train into Boston this day</label>
+</div></section>
+<main class="wrap">
+  <ul class="tl" id="tl"></ul>
+  <div class="addbar"><button class="btn" id="addBtn">+ Add something to this day</button></div>
+  <h2>Ideas</h2>
+  <p class="hint">Tap a category to browse, then tap + to add it to the day you're on.</p>
+  <div class="tiles" id="tiles"></div>
+</main>
+<footer class="wrap"><div class="acts" style="margin-bottom:12px"><button class="btn" id="copy">Copy plan as text</button><button class="btn" id="reset">Start over</button></div>Drive times are rough estimates without traffic; open a stop and use Fix drive time to correct one. Holiday hours change, so check before you go. Halal status per Zabihah and the restaurants. Weather as of Wed Nov 25. Your plan saves in this browser.</footer>
+<div class="sheet" id="sheet"><div class="pan"><div class="ph"><div class="top"><h3 id="shT"></h3><button class="btn" id="shX">Close</button></div><input id="sq" placeholder="Search: aquarium, skating, shawarma" autocomplete="off"><div id="shTimeBox"></div></div><div class="pb" id="shBody"></div></div></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const CATS={hist:"History",mus:"Museums",walk:"Neighborhoods",hol:"Holiday events",view:"Views & water",fun:"Indoor fun",show:"Shows & sports",trip:"Day trips",near:"Near Framingham",food:"Halal food",cof:"Coffee & sweets"};
+// id, name, cat, area, lat, lng, in/out/mix, cost, minutes, description, open days (T=Thu F=Fri S=Sat U=Sun)
+const RAW=[
+["freedom","Freedom Trail, full walk","hist","Downtown to Charlestown",42.3550,-71.0640,"out","Free",180,"2.5-mile red line past 16 historic sites. Do the downtown half if short on time.","TFSU"],
+["common","Boston Common & Public Garden","hist","Downtown",42.3550,-71.0656,"out","Free",45,"Oldest park in the country, the Make Way for Ducklings statues and the lagoon bridge.","TFSU"],
+["statehouse","Massachusetts State House","hist","Beacon Hill",42.3588,-71.0638,"out","Free",20,"The gold dome. Outside photos on the weekend; free tours are weekdays only.","TFSU"],
+["granary","Granary Burying Ground","hist","Downtown",42.3573,-71.0615,"out","Free",20,"Graves of Sam Adams, Paul Revere, John Hancock and the Franklin family.","FSU"],
+["kingschapel","King's Chapel","hist","Downtown",42.3581,-71.0603,"in","$",25,"Granite 1750s church and the city's oldest burying ground next door.","FSU"],
+["oldsouth","Old South Meeting House","hist","Downtown Crossing",42.3570,-71.0587,"in","$",40,"Where the Boston Tea Party meeting happened. Small museum inside.","FSU"],
+["oldstate","Old State House","hist","Downtown",42.3587,-71.0573,"in","$",45,"1713 building, Declaration of Independence read from the balcony, Boston Massacre site outside.","FSU"],
+["faneuil","Faneuil Hall & Quincy Market","hist","Downtown",42.3600,-71.0548,"mix","Free",60,"Historic meeting hall, food hall and street performers.","FSU"],
+["holocaust","New England Holocaust Memorial","hist","Downtown",42.3612,-71.0567,"out","Free",20,"Six glass towers etched with numbers. Quiet and moving, steps from Faneuil Hall.","TFSU"],
+["revere","Paul Revere House","hist","North End",42.3637,-71.0537,"in","$",30,"Revere's actual 1680 home, the oldest building downtown.","FSU"],
+["oldnorth","Old North Church","hist","North End",42.3663,-71.0544,"in","$",40,"\"One if by land, two if by sea.\" Behind-the-scenes tours of the crypt and bell tower.","FSU"],
+["coppshill","Copp's Hill Burying Ground","hist","North End",42.3672,-71.0560,"out","Free",20,"Hilltop cemetery with harbor views toward Charlestown.","TFSU"],
+["constitution","USS Constitution & Museum","hist","Charlestown Navy Yard",42.3725,-71.0566,"mix","Free",75,"Oldest commissioned warship afloat. Ship hours vary and adults need photo ID.","FSU"],
+["bunker","Bunker Hill Monument","hist","Charlestown",42.3763,-71.0608,"out","Free",45,"Climb 294 steps for a view over the city. End of the Freedom Trail.","FSU"],
+["teaparty","Boston Tea Party Ships & Museum","hist","Fort Point",42.3522,-71.0513,"mix","$$",75,"Actors, replica ships, and you get to throw tea in the harbor. Very hands-on.","FSU"],
+["blackheritage","Black Heritage Trail & Museum of African American History","hist","Beacon Hill",42.3600,-71.0652,"mix","$",60,"The country's oldest standing Black church and the abolition story on the north slope of Beacon Hill.","FSU"],
+["jfk","JFK Presidential Library","hist","Dorchester waterfront",42.3163,-71.0343,"in","$$",120,"Big museum on Kennedy's life and the 1960s, glass atrium on the harbor.","FSU"],
+["mfa","Museum of Fine Arts","mus","Fenway",42.3394,-71.0940,"in","$$",150,"One of the biggest art museums in the US. Egyptian, Impressionist and American wings.","FSU"],
+["gardner","Isabella Stewart Gardner Museum","mus","Fenway",42.3381,-71.0991,"in","$$",90,"Venetian palace with a garden courtyard and the famous empty frames from the 1990 heist. Timed tickets.","FSU"],
+["mos","Museum of Science","mus","Science Park",42.3676,-71.0709,"in","$$",180,"Open 9 to 5. Lightning show, planetarium and the Omni dome theater, open late Fri and Sat.","FSU"],
+["aquarium","New England Aquarium","mus","Waterfront",42.3591,-71.0498,"in","$$",120,"Four-story ocean tank, penguins, sea turtles and seals. Book a timed entry.","FSU"],
+["ica","Institute of Contemporary Art","mus","Seaport",42.3529,-71.0430,"in","$$",75,"Modern art in a glass building cantilevered over the harbor. Great view room.","FSU"],
+["harvardart","Harvard Art Museums","mus","Cambridge",42.3741,-71.1143,"in","Free",90,"Three museums under one glass roof, free for everyone.","FSU"],
+["hmnh","Harvard Museum of Natural History","mus","Cambridge",42.3784,-71.1155,"in","$",90,"The glass flowers, dinosaur skeletons and minerals.","FSU"],
+["mitmuseum","MIT Museum","mus","Kendall Square",42.3622,-71.0867,"in","$",75,"Robots, holograms and AI exhibits. Good if you like tech.","FSU"],
+["mapparium","Mapparium","mus","Back Bay",42.3448,-71.0857,"in","$",40,"Walk through the middle of a three-story stained-glass globe from 1935. Short and memorable.","FSU"],
+["bpl","Boston Public Library, Copley","mus","Back Bay",42.3493,-71.0782,"in","Free",40,"Bates Hall reading room, murals and a quiet courtyard. Free.","FSU"],
+["childrens","Boston Children's Museum","mus","Fort Point",42.3519,-71.0498,"in","$$",120,"Big hands-on museum if any kids are coming along.","FSU"],
+["sportsmuseum","The Sports Museum at TD Garden","mus","West End",42.3662,-71.0621,"in","$",60,"Bruins, Celtics, Red Sox and Patriots history. Closed some event days.","FSU"],
+["beaconhill","Beacon Hill & Acorn Street","walk","Beacon Hill",42.3577,-71.0692,"out","Free",45,"Gas lamps, brick sidewalks and the most photographed street in Boston. Charles St for shops.","TFSU"],
+["newbury","Newbury Street","walk","Back Bay",42.3503,-71.0810,"out","Free",75,"Eight blocks of brownstone shops and cafés from the Public Garden to Mass Ave.","FSU"],
+["backbay","Commonwealth Ave Mall & Copley Square","walk","Back Bay",42.3518,-71.0785,"out","Free",45,"Tree-lined boulevard of brownstones, Trinity Church and the Boston Marathon finish line.","TFSU"],
+["northend","North End & Hanover Street","walk","North End",42.3647,-71.0542,"out","Free",75,"Boston's Little Italy. Narrow streets, bakeries and the Paul Revere Mall.","FSU"],
+["seaport","Seaport & Harborwalk","walk","Seaport",42.3510,-71.0420,"out","Free",60,"New waterfront district, wide harbor views, easy flat walk.","TFSU"],
+["chinatown","Chinatown","walk","Chinatown",42.3513,-71.0607,"out","Free",45,"Paifang gate, bakeries and bubble tea.","FSU"],
+["greenway","Rose Kennedy Greenway","walk","Downtown",42.3570,-71.0520,"out","Free",30,"Park over the old highway linking Chinatown, the waterfront and the North End.","TFSU"],
+["harvardsq","Harvard Square & Harvard Yard","walk","Cambridge",42.3736,-71.1190,"out","Free",90,"Harvard Yard, the John Harvard statue, bookstores and cafés.","FSU"],
+["mit","MIT campus & the Charles","walk","Cambridge",42.3601,-71.0942,"out","Free",45,"The Great Dome, odd buildings by famous architects and skyline views across the river.","TFSU"],
+["fenway","Fenway Park tour","show","Fenway",42.3467,-71.0972,"mix","$$",60,"Tour the oldest ballpark in the majors and sit on the Green Monster.","FSU"],
+["castle","Castle Island & Fort Independence","view","South Boston",42.3378,-71.0120,"out","Free",60,"Waterfront loop, planes landing over the harbor and the fort. Sullivan's is closed for the season.","TFSU"],
+["arboretum","Arnold Arboretum","walk","Jamaica Plain",42.2990,-71.1230,"out","Free",75,"Harvard's huge tree park. Climb Peters Hill for a skyline view.","TFSU"],
+["southend","South End brownstones","walk","South End",42.3420,-71.0730,"out","Free",45,"Victorian bow-front rowhouses and little parks. Pairs with SoWa.","TFSU"],
+["snowport","Snowport holiday market","hol","Seaport",42.3524,-71.0447,"out","Free",90,"125+ vendors and iceless curling. Fri 11-9, Sat 10-9, Sun 11-8. Closed Thanksgiving.","FSU"],
+["sowa","SoWa Christmas Market","hol","South End",42.3412,-71.0660,"in","$",75,"100+ local makers under one roof at the SoWa Power Station. Check weekend hours.","FSU"],
+["lights","Faneuil Hall tree & Blink lights","hol","Downtown",42.3596,-71.0560,"out","Free",45,"The big tree is up. The Blink light show has run every half hour from 4:30 pm in past years.","FSU"],
+["frogpond","Frog Pond ice skating","hol","Boston Common",42.3561,-71.0655,"out","$",75,"Outdoor rink on the Common, open from 10 am. Skate rentals and hot cocoa.","TFSU"],
+["zoolights","ZooLights at Stone Zoo","hol","Stoneham",42.4686,-71.0906,"out","$$",90,"Walk-through light show at the zoo, 4 to 9:30 pm. Closed Thanksgiving.","FSU"],
+["edaville","Edaville Festival of Lights","hol","Carver",41.8550,-70.7600,"out","$$",120,"Train ride through holiday lights. Weekends only; check 2026 dates.","FSU"],
+["nutcracker","Boston Ballet: The Nutcracker","show","Theater District",42.3540,-71.0627,"in","$$$",150,"Opens Nov 27. Fri and Sat 1:30 and 7:30, Sun 1:30 and 6:00.","FSU"],
+["bluman","Blue Man Group","show","Theater District",42.3510,-71.0650,"in","$$",105,"Long-running, funny, family-friendly. Check the schedule.","FSU"],
+["patriots","Patriots home game","show","Foxborough",42.0909,-71.2643,"out","$$$",240,"A Titans home game is listed for Thanksgiving weekend. Check the date.","SU"],
+["tdgarden","Celtics or Bruins at TD Garden","show","West End",42.3662,-71.0621,"in","$$$",180,"Check the schedule for home games this weekend.","FSU"],
+["viewboston","View Boston observatory","view","Back Bay",42.3473,-71.0820,"in","$$",60,"52nd floor of the Prudential, 360-degree views. Best on a clear evening.","FSU"],
+["longwharf","Long Wharf & harbor","view","Waterfront",42.3600,-71.0500,"out","Free",30,"Walk out to the end of the wharf for harbor islands and planes.","TFSU"],
+["piers","Piers Park, East Boston","view","East Boston",42.3640,-71.0330,"out","Free",30,"Best skyline view in the city, 10 minutes from Logan. Good last stop on Sunday.","TFSU"],
+["esplanade","Charles River Esplanade","view","Back Bay",42.3560,-71.0780,"out","Free",45,"River path with the Hatch Shell and Cambridge across the water.","TFSU"],
+["prudential","Prudential Center & Copley Place","fun","Back Bay",42.3473,-71.0820,"in","Free",90,"Connected indoor malls. Good rain backup.","FSU"],
+["kings","Kings bowling, Back Bay","fun","Back Bay",42.3466,-71.0849,"in","$$",90,"Bowling and arcade near the Pru. Fun with the cousins.","FSU"],
+["bodaborg","Boda Borg","fun","Malden",42.4300,-71.0600,"in","$$",120,"Team quest rooms, like escape rooms but physical. Great for a group.","FSU"],
+["assembly","Assembly Row outlets","fun","Somerville",42.3925,-71.0790,"mix","Free",90,"Outlet stores on the Mystic River, on the Orange Line.","FSU"],
+["salem","Salem","trip","North Shore, ~1 hr",42.5195,-70.8967,"mix","$",300,"Witch trial history, the Peabody Essex Museum and the harbor.","FSU"],
+["lexconcord","Lexington & Concord","trip","~35 min",42.4494,-71.2306,"out","Free",180,"Lexington Green, the Old North Bridge and Minute Man National Park.","TFSU"],
+["walden","Walden Pond","trip","Concord, ~25 min",42.4410,-71.3360,"out","$",75,"Thoreau's pond and a 1.7-mile loop. Closest day trip to Framingham.","TFSU"],
+["plymouth","Plymouth","trip","South Shore, ~55 min",41.9584,-70.6620,"out","Free",180,"Plymouth Rock and the waterfront. Fitting for Thanksgiving weekend.","FSU"],
+["providence","Providence, RI","trip","~55 min",41.8240,-71.4128,"mix","Free",240,"Federal Hill, Brown University, the riverwalk. Big halal scene too.","FSU"],
+["newport","Newport, RI","trip","~1.5 hr",41.4700,-71.3090,"mix","$$",300,"Gilded Age mansions dressed for the holidays and the Cliff Walk.","FSU"],
+["rockport","Rockport & Gloucester","trip","Cape Ann, ~1.25 hr",42.6560,-70.6200,"out","Free",240,"Fishing villages, Motif No. 1 and rocky coast.","FSU"],
+["natick","Natick Mall","near","Natick",42.3008,-71.3816,"in","Free",120,"Huge mall 10 minutes away. Black Friday deals. Closed Thanksgiving.","FSU"],
+["level99","Level99, Natick Mall","near","Natick",42.3008,-71.3816,"in","$$",120,"Arena of physical and puzzle game rooms. Great for a group of cousins.","FSU"],
+["wrentham","Wrentham Village Outlets","near","Wrentham, ~30 min",42.0386,-71.3536,"out","Free",150,"Big open-air outlet mall.","FSU"],
+["cochituate","Cochituate State Park","near","Natick",42.2900,-71.3650,"out","Free",45,"Lakeside walk close to the house.","TFSU"],
+["callahan","Callahan State Park","near","Framingham",42.3070,-71.4730,"out","Free",75,"Wooded trails and fields right in Framingham. Good post-feast walk if dry.","TFSU"],
+["danforth","Danforth Art Museum","near","Framingham",42.2784,-71.4174,"in","$",60,"Small art museum downtown Framingham. Check hours.","FSU"],
+["yemen","Bab Al-Yemen","food","Kenmore",42.3489,-71.0950,"in","$$",75,"Fully halal Yemeni, a Boston Magazine Best Middle Eastern pick. Fri-Sun from noon. Book ahead.","FSU"],
+["saray","Saray Turkish","food","Allston",42.3509,-71.1255,"in","$$",60,"Halal Turkish since 2007, no alcohol.","FSU"],
+["helmand","The Helmand","food","Cambridge",42.3687,-71.0773,"in","$$$",75,"Upscale Afghan, listed halal on OpenTable. Confirm when you book.","FSU"],
+["blackseed","Black Seed Café & Grill","food","Downtown",42.3585,-71.0565,"in","$",45,"Halal Middle Eastern, popular shawarma. Check the address in Maps.","FSU"],
+["bshaw","Boston Shawarma","food","Huntington Ave",42.3415,-71.0870,"in","$",40,"Fully halal, cheap, a student favorite.","FSU"],
+["halalindian","Halal Indian Cuisine","food","Mission Hill",42.3360,-71.1010,"in","$$",60,"Indian, Nepali and Pakistani, all halal.","FSU"],
+["tawakal","Tawakal Halal Café","food","East Boston",42.3742,-71.0390,"in","$",50,"Somali and East African, Boston Magazine Best East African. Near Logan.","TFSU"],
+["hyd","Hyderabad House","food","Framingham",42.3005,-71.3955,"in","$$",60,"Fully halal Hyderabadi, no alcohol, prayer space.","TFSU"],
+["bawarchi","Bawarchi Biryanis","food","Framingham",42.3020,-71.4100,"in","$$",60,"Halal biryani house. They do serve alcohol.","TFSU"],
+["medturk","Mediterranean Turkish Cuisine","food","Framingham",42.3100,-71.4300,"in","$$",60,"Fully halal family-run Turkish.","TFSU"],
+["chmirch","Chinese Mirch","food","Framingham",42.2990,-71.4200,"in","$$",60,"Indo-Chinese, halal chicken and lamb (skip the duck).","TFSU"],
+["grace","Gracenote Coffee","cof","Leather District",42.3515,-71.0581,"in","$",20,"Most people's pick for the best espresso in Boston. Sat 9-4, Sun 9-3.","FSU"],
+["howell","George Howell Coffee","cof","Downtown Crossing",42.3555,-71.0605,"in","$",25,"Direct-trade single origins and pour-overs.","FSU"],
+["thinkingcup","Thinking Cup","cof","North End",42.3640,-71.0545,"in","$",25,"Top reader pick in Boston.com's coffee poll.","FSU"],
+["vittoria","Caffe Vittoria","cof","North End",42.3637,-71.0549,"in","$",30,"Old-school Italian café since 1929, cash only.","FSU"],
+["ogawa","Ogawa Coffee","cof","Financial District",42.3570,-71.0585,"in","$",25,"Japanese-style precision pour-overs.","FSU"],
+["tatte","Tatte, Beacon Hill","cof","Beacon Hill",42.3581,-71.0703,"in","$",40,"Pastries and a full café on Charles Street.","FSU"],
+["arwa","Arwa Yemeni Coffee","cof","Brookline",42.3425,-71.1213,"in","$",40,"Yemeni coffee, qishr, Adeni tea and honey cardamom lattes.","FSU"],
+["render","Render Coffee","cof","South End",42.3420,-71.0730,"in","$",25,"Cozy neighborhood café with well-made espresso.","FSU"],
+["curio","Curio Coffee","cof","Cambridge",42.3730,-71.0880,"in","$",30,"Small-batch roasts and Liège waffles.","FSU"],
+["mikes","Mike's Pastry","cof","North End",42.3643,-71.0544,"in","$",20,"The famous cannoli line. Cash only, busy on weekends.","FSU"]
+];
+const C={};RAW.forEach(r=>{C[r[0]]={id:r[0],n:r[1],cat:r[2],area:r[3],ll:[r[4],r[5]],wx:r[6],cost:r[7],dur:r[8],s:r[9],days:r[10]}});
+const SP={home:{n:"Cousin's house",ll:[42.2793,-71.4162],s:"Home base in Framingham."},logan:{n:"Logan Airport",ll:[42.3656,-71.0096],city:1,s:""},masjid:{n:"Framingham masjid",ll:[42.2880,-71.4215],s:"Islamic Society of Framingham, 234 Union Ave. Confirm with your cousin."},cousins:{n:"Other cousins",fixed:{min:30,mi:20},s:"About 30 minutes away. Fix the drive time once you know the town."}};
+const place=id=>SP[id]||C[id];
+const isCity=p=>p&&(p.city||(p.ll&&p.ll[0]>42.30&&p.ll[0]<42.40&&p.ll[1]>-71.14&&p.ll[1]<-71.00));
+const DL=["T","F","S","U"];
+const W=[
+ {d:"Thu",date:"Nov 26",wx:"Heavy rain",p:75,hi:46,lo:32,tip:"Thanksgiving. Most places are closed, so keep it easy.",start:"logan",rail:false,stops:[
+  ["12:45","Arrive","logan",1,"Grab bags and the rental."],["13:30","Lunch","tawakal"],["14:45","Settle in","home",1,"Drop bags, Dhuhr and Asr (~2:10)."],["15:30","Afternoon","home",0,"Rest and help cook. It's pouring."],["18:00","Thanksgiving dinner","home",1,"Confirm the time with your cousin."]]},
+ {d:"Fri",date:"Nov 27",wx:"Drizzle",p:40,hi:50,lo:42,tip:"Mostly indoors anyway. Bring an umbrella.",start:"home",rail:false,stops:[
+  ["08:30","Morning","natick"],["10:45","Get ready","home",1,"Dress for the nikkah."],["12:15","Jumma","masjid",1,"Confirm the exact time. Arrive early."],["13:30","Nikkah reception","masjid",1,"Pray Asr there, Maghrib (~4:15) before leaving."],["17:00","Evening","cousins",0,"Dinner with the other cousins. Bring sweets."],["22:00","Back home","home",1,""]]},
+ {d:"Sat",date:"Nov 28",wx:"Cloudy, dry",p:10,hi:49,lo:39,tip:"The dry day. Spend it in the city.",start:"home",rail:true,stops:[
+  ["10:00","Coffee","grace"],["10:30","Late morning","snowport"],["12:30","Midday","freedom"],["14:00","Lunch","blackseed"],["15:00","Afternoon","northend"],["16:30","After sunset","lights"],["18:00","Dinner","yemen"],["20:00","Head back","home",1,"Check the last train before dinner."]]},
+ {d:"Sun",date:"Nov 29",wx:"Cloudy, dry",p:10,hi:56,lo:38,tip:"Flight day. BOS 1:30 pm, ORD 4:27 pm to CLE.",start:"home",rail:false,stops:[
+  ["08:00","Breakfast and pack","home",1,""],["10:00","Coffee on the way","arwa"],["11:15","At Logan","logan",1,"BOS 1:30 pm, lands ORD 3:23. ORD 4:27 pm, lands CLE 7:00."]]}
+];
+const KEY="bostrip-v3";
+const fresh=()=>({day:0,rail:W.map(d=>d.rail),stops:W.map(d=>d.stops.map((s,i)=>({id:d.d+i,t:s[0],l:s[1],p:s[2],lock:!!s[3],note:s[4]||"",ov:null,skip:false})))});
+let S=fresh();
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.stops&&s.stops.length===4)S=s;}catch(e){}
+let open=null,sheet=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const toMin=t=>{const[a,b]=t.split(":").map(Number);return a*60+b};
+const fmt=t=>{let m=toMin(t),h=Math.floor(m/60),mm=m%60,ap=h>=12?"pm":"am";h=h%12||12;return h+":"+String(mm).padStart(2,"0")+" "+ap};
+const fmtS=t=>fmt(t).replace(" "," ").replace(":00","");
+const fromMin=m=>{m=Math.max(0,Math.min(1439,m));return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")};
+const dur=m=>m<60?m+" min":Math.floor(m/60)+" h"+(m%60?" "+m%60+" m":"");
+const hav=(a,b)=>{const r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return 3958.8*2*Math.asin(Math.sqrt(x))};
+function est(f,t,rail){
+ if(!f||!t||f===t)return null;const A=place(f),B=place(t);if(!A||!B)return null;
+ if(A.fixed||B.fixed){const x=A.fixed||B.fixed;return{mode:"drive",min:x.min,mi:x.mi}}
+ const d=hav(A.ll,B.ll),road=d*1.3,ca=isCity(A),cb=isCity(B);if(d<0.05)return null;
+ if(rail&&ca!==cb&&(f==="home"||t==="home"))return{mode:"rail",min:60,mi:Math.round(road)};
+ if(d<0.9)return{mode:"walk",min:Math.max(3,Math.round(road*20)),mi:+road.toFixed(1)};
+ if(rail&&ca&&cb)return{mode:"t",min:Math.round(8+road*4),mi:+road.toFixed(1)};
+ return{mode:"drive",min:Math.round(road>8?6+road*1.3:5+road*2.4),mi:+road.toFixed(1)};
+}
+const MN={drive:"drive",walk:"walk",rail:"train",t:"T"};
+const sorted=i=>S.stops[i].slice().sort((a,b)=>toMin(a.t)-toMin(b.t));
+function plan(i){let prev=W[i].start,out=[];
+ for(const s of sorted(i)){if(s.skip){out.push({s,off:1});continue}
+  const g=s.ov?Object.assign({mode:"drive"},s.ov):est(prev,s.p,S.rail[i]);out.push({s,g});prev=s.p}
+ return out}
+const driveTot=pl=>pl.reduce((a,x)=>x.g&&x.g.mode==="drive"?a+x.g.min:a,0);
+const openOn=(id,i)=>!C[id]||C[id].days.includes(DL[i]);
+const find=id=>S.stops[S.day].find(s=>s.id===id);
+function render(){
+ const i=S.day,day=W[i],pl=plan(i);
+ $("days").innerHTML=W.map((d,j)=>`<button data-day="${j}" aria-pressed="${j===i}"><b>${d.d}</b><small>${d.hi}° · ${d.p}% rain</small></button>`).join("");
+ $("wx").innerHTML=`<b>${day.d} ${day.date}: ${day.wx}, ${day.hi}°/${day.lo}°.</b> ${esc(day.tip)}`;
+ $("rail").checked=!!S.rail[i];
+ const live=pl.filter(x=>!x.off);
+ $("route").innerHTML=live.map((x,j)=>{const P=place(x.s.p),seg=x.g?`<div class="seg ${x.g.mode}"><i></i><em>${dur(x.g.min)}</em></div>`:"";
+  const pre=j===0&&x.g?`<div class="st fix"><div class="dot"></div><b>${esc(place(day.start).n)}</b></div>`:"";
+  return pre+(j>0||x.g?seg:"")+`<div class="st${x.s.lock?" fix":""}"><div class="dot"></div><b>${esc(P.n)}</b></div>`}).join("");
+ $("tDay").textContent=dur(driveTot(pl));
+ $("tAll").textContent=dur(W.reduce((a,_,j)=>a+driveTot(plan(j)),0));
+ $("tl").innerHTML=pl.map(x=>{const s=x.s,P=place(s.p),c=C[s.p],g=x.g;
+  const chip=x.off?`<span class="chip">skipped</span>`:g?`<span class="chip ${g.mode}">${dur(g.min)} ${MN[g.mode]}</span>`:"";
+  const desc=[c?c.s:P.s,s.note].filter(Boolean).join(" ");
+  return `<li class="${s.lock?"fixd":""}${x.off?" off":""}${open===s.id?" open":""}">
+   <button class="row" data-open="${s.id}" aria-expanded="${open===s.id}"><span class="t">${fmtS(s.t)}</span><span><span class="n">${esc(P.n)}</span><span class="l">${esc(s.l)}${c?" · "+esc(c.area):""}</span></span>${chip}</button>
+   <div class="more">${!openOn(s.p,i)?`<p class="warn">Closed on ${day.d}. Tap Swap to pick something else.</p>`:""}${desc?`<p>${esc(desc)}</p>`:""}
+    <div class="acts">${s.lock?"":`<button class="btn pri" data-swap="${s.id}">Swap</button>`}<button class="btn" data-skip="${s.id}">${x.off?"Bring back":"Skip"}</button>${s.lock?"":`<button class="btn" data-del="${s.id}">Remove</button>`}</div>
+    <div class="tiny"><label class="f">Time<input type="time" data-time="${s.id}" value="${s.t}"></label><label class="f">Fix drive time (min)<input type="number" min="0" data-ov="${s.id}" value="${g?g.min:0}"></label><label class="f" style="grid-column:1/-1">Notes<textarea data-note="${s.id}" placeholder="Reservation, address, who's coming">${esc(s.note)}</textarea></label></div>
+   </div></li>`}).join("");
+ const counts={};Object.values(C).forEach(c=>{if(c.days.includes(DL[i]))counts[c.cat]=(counts[c.cat]||0)+1});
+ $("tiles").innerHTML=Object.entries(CATS).filter(([k])=>counts[k]).map(([k,v])=>`<button class="tile" data-cat="${k}"><b>${v}</b><span>${counts[k]} open ${day.d}</span></button>`).join("");
+ save();
+}
+function prevOf(t){let prev=W[S.day].start;for(const s of sorted(S.day)){if(toMin(s.t)>=toMin(t))break;if(!s.skip)prev=s.p}return prev}
+function optRow(c,from,curId){const g=est(from,c.id,S.rail[S.day]),cur=c.id===curId;
+ return `<button class="opt${cur?" cur":""}" data-pick="${c.id}"><b>${esc(c.n)}</b><span class="go">${cur?"Current":"+"}</span><small>${esc(c.area)} · ${g?dur(g.min)+" "+MN[g.mode]:"right here"} · ${c.cost}${c.wx==="in"?" · indoor":""}</small><small>${esc(c.s)}</small></button>`}
+function list(filter,from){return Object.values(C).filter(c=>openOn(c.id,S.day)&&filter(c)).map(c=>({c,m:(est(from,c.id,S.rail[S.day])||{min:0}).min})).sort((a,b)=>a.m-b.m).map(x=>x.c)}
+function renderSheet(){
+ const sw=sheet.id?find(sheet.id):null,t=sw?sw.t:sheet.t,from=prevOf(t),q=$("sq").value.trim().toLowerCase(),cur=sw?sw.p:null;
+ $("shT").textContent=sw?`Swap ${sw.l.toLowerCase()} · ${fmt(t)}`:sheet.cat&&!q?CATS[sheet.cat]:`Add to ${W[S.day].d}`;
+ $("shTimeBox").innerHTML=sw?"":`<label class="f" style="margin-top:8px">At what time?<input type="time" id="shTime" value="${t}"></label>`;
+ let h="";
+ if(q){const L=list(c=>(c.n+" "+c.area+" "+c.s+" "+CATS[c.cat]).toLowerCase().includes(q),from);h=L.length?L.map(c=>optRow(c,from,cur)).join(""):`<p class="hint" style="margin-top:14px">Nothing found for that.</p>`}
+ else if(sheet.cat){h=`<button class="back" data-cat="">← All categories</button>`+list(c=>c.cat===sheet.cat,from).map(c=>optRow(c,from,cur)).join("")}
+ else{const base=sw&&C[cur]?C[cur].cat:sw&&/lunch|dinner/i.test(sw.l)?"food":sw&&/coffee/i.test(sw.l)?"cof":null;
+  const top=list(c=>!base||c.cat===base,from).slice(0,6);
+  h=`<h4>${base?"Closest "+CATS[base].toLowerCase():"Closest to the stop before"}</h4>`+top.map(c=>optRow(c,from,cur)).join("")+`<h4>Or browse a category</h4><div class="tiles">`+Object.entries(CATS).map(([k,v])=>`<button class="tile" data-cat="${k}"><b>${v}</b><span>${list(c=>c.cat===k,from).length} options</span></button>`).join("")+`</div>`}
+ $("shBody").innerHTML=h;
+}
+function openSheet(o){sheet=o;$("sq").value="";renderSheet();$("sheet").classList.add("on");document.body.classList.add("lock");$("shBody").scrollTop=0}
+function closeSheet(){$("sheet").classList.remove("on");document.body.classList.remove("lock");sheet=null}
+const nextT=()=>{const L=sorted(S.day).filter(s=>!s.lock),last=L[L.length-1];return last?fromMin(toMin(last.t)+60):"15:00"};
+let tt;function toast(m){const e=$("toast");e.textContent=m;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),1800)}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(b.closest("#sheet")){
+  if("cat"in d){sheet.cat=d.cat||null;$("sq").value="";renderSheet();$("shBody").scrollTop=0;return}
+  if(d.pick){if(sheet.id){const s=find(sheet.id);s.p=d.pick;s.ov=null;s.note="";closeSheet();open=s.id;render();toast("Swapped in "+C[d.pick].n)}
+   else{const t=($("shTime")||{}).value||sheet.t;S.stops[S.day].push({id:"c"+Date.now(),t,l:CATS[C[d.pick].cat],p:d.pick,lock:false,note:"",ov:null,skip:false});sheet.t=fromMin(toMin(t)+60);render();renderSheet();toast("Added at "+fmt(t))}
+   return}
+  return}
+ if(d.cat){openSheet({t:nextT(),cat:d.cat});return}
+ if(d.swap){openSheet({id:d.swap});return}
+ if(d.day){S.day=+d.day;open=null}
+ else if(d.open){open=open===d.open?null:d.open}
+ else if(d.skip){const s=find(d.skip);s.skip=!s.skip}
+ else if(d.del){S.stops[S.day]=S.stops[S.day].filter(s=>s.id!==d.del);toast("Removed")}
+ else return;
+ render();
+});
+$("sq").addEventListener("input",renderSheet);
+document.addEventListener("change",e=>{const t=e.target,d=t.dataset;
+ if(t.id==="rail"){S.rail[S.day]=t.checked;render();return}
+ if(t.id==="shTime"){sheet.t=t.value;renderSheet();return}
+ if(d.time)find(d.time).t=t.value;
+ else if(d.ov)find(d.ov).ov={min:+t.value||0,mi:0};
+ else if(d.note)find(d.note).note=t.value.trim();
+ else return;render();
+});
+$("addBtn").addEventListener("click",()=>openSheet({t:nextT()}));
+$("shX").addEventListener("click",closeSheet);
+$("sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeSheet()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&sheet)closeSheet()});
+$("copy").addEventListener("click",async()=>{
+ const txt=W.map((d,i)=>`${d.d} ${d.date} (${d.wx}, ${d.hi}°/${d.lo}°)\n`+plan(i).filter(x=>!x.off).map(x=>`  ${fmt(x.s.t)}  ${place(x.s.p).n}${x.g?` (${dur(x.g.min)} ${MN[x.g.mode]})`:""}${x.s.note?" | "+x.s.note:""}`).join("\n")).join("\n\n");
+ try{await navigator.clipboard.writeText(txt);toast("Plan copied")}catch(err){toast("Copy is blocked here")}});
+let armed=false;
+$("reset").addEventListener("click",()=>{const b=$("reset");if(!armed){armed=true;b.textContent="Tap again to start over";setTimeout(()=>{armed=false;b.textContent="Start over"},3000);return}
+ const d=S.day;S=fresh();S.day=d;armed=false;b.textContent="Start over";open=null;render();toast("Back to the default plan")});
+render();
+}
+</script>
+</body>
+</html>

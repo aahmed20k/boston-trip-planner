@@ -5,103 +5,105 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Boston Trip Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;550;600;650&display=swap" rel="stylesheet">
 <style>
-/* VOICE everyday travel tool, calm, few controls on screen at once
-   IDEA a Freedom Trail style red route line: each day is a line of stops with the travel between them
-   PICTURE the day's route strip, then a plain timeline you tap to open
-   COLOUR white ground, ink, brick red route, harbor blue drive, green walk, gold train
-   TYPE Barlow Condensed (transit signage) + Barlow
-   LAYOUT day pills, route band, timeline, category tiles; one column on phones */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10161d);--ink:light-dark(#14202e,#e8edf2);--mute:light-dark(#5b6876,#9aa7b4);--line:light-dark(#e3e6ea,#26313d);--panel:light-dark(#f4f5f7,#17202a);--brick:light-dark(#b8382b,#e2614f);--blue:light-dark(#1d5f99,#5ea3e0);--green:light-dark(#2f7d4f,#5cbf85);--gold:light-dark(#8a5a00,#e7b84f)}
+/* VOICE everyday travel tool: quiet, neutral, few controls on screen
+   IDEA a pocket itinerary card: plain timeline, small type, one ink colour
+   PICTURE the day's route as a thin monochrome line of stops
+   COLOUR off-white or near-black ground, ink, grey; one muted slate for links
+   TYPE Inter throughout, weight does the work
+   LAYOUT day tabs, route, timeline, ideas tiles; one column on phones */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf8,#131313);--ink:light-dark(#1d1d1b,#ececea);--mute:light-dark(#71706c,#9b9a96);--line:light-dark(#e8e6e1,#262625);--panel:light-dark(#f2f0ec,#1c1c1b);--link:light-dark(#3d5566,#a9bccb)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 body.lock{overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer}
-.wrap{max-width:760px;margin:0 auto;padding:0 16px}
-header{padding:22px 0 8px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:space-between}
-h1{font:700 clamp(30px,6vw,42px)/1.05 "Barlow Condensed",sans-serif;margin:0}
-.tot{font-size:14px;color:var(--mute)}
-.tot b{color:var(--ink);font-weight:600}
-.days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0 0}
-.days button{background:var(--panel);border:0;border-radius:12px;padding:8px 4px;min-height:56px;text-align:center}
-.days button[aria-pressed=true]{background:var(--brick);color:#fff}
-.days b{display:block;font:700 19px/1.1 "Barlow Condensed",sans-serif}
-.days small{font-size:13px;opacity:.85}
-.band{background:var(--panel);margin-top:14px;padding:16px 0 12px}
-.wx{font-size:15px;margin:0 0 12px}
-.wx b{font-weight:600}
-.route{overflow-x:auto;padding-bottom:4px}
+.wrap{max-width:720px;margin:0 auto;padding:0 18px}
+header{padding:26px 0 10px}
+h1{font-size:clamp(26px,5vw,32px);line-height:1.1;font-weight:650;letter-spacing:-.02em;margin:0}
+.tot{font-size:14px;color:var(--mute);margin-top:4px}
+.tot b{color:var(--ink);font-weight:550}
+.days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:14px 0 0;background:var(--panel);padding:4px;border-radius:12px}
+.days button{background:none;border:0;border-radius:9px;padding:8px 2px;min-height:52px;text-align:center}
+.days button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.days b{display:block;font-size:15px;font-weight:600}
+.days small{font-size:12.5px;color:var(--mute)}
+.band{margin-top:16px;padding:0}
+.wx{font-size:15px;margin:0 0 14px;color:var(--mute)}
+.wx b{font-weight:550;color:var(--ink)}
+.route{overflow-x:auto;padding-bottom:6px;margin:0 -18px;padding-inline:18px}
 .rl{display:flex;align-items:flex-start;min-width:max-content}
-.st{width:92px;text-align:center;flex:none}
-.dot{width:16px;height:16px;border-radius:50%;border:4px solid var(--brick);background:var(--panel);margin:2px auto 6px}
-.st.fix .dot{background:var(--brick)}
-.st b{display:block;font-size:13px;line-height:1.2;font-weight:600}
-.seg{width:60px;flex:none;position:relative;height:20px}
-.seg i{position:absolute;left:-16px;right:-16px;top:8px;height:5px;border-radius:3px;background:var(--blue)}
-.seg.walk i{background:repeating-linear-gradient(90deg,var(--green) 0 7px,transparent 7px 11px)}
-.seg.rail i,.seg.t i{background:repeating-linear-gradient(90deg,var(--gold) 0 12px,transparent 12px 16px)}
-.seg em{position:absolute;top:18px;left:-16px;right:-16px;text-align:center;font-style:normal;font-size:13px;white-space:nowrap;color:var(--mute)}
-.rail{display:flex;gap:8px;align-items:center;font-size:15px;margin-top:10px;min-height:44px}
-.rail input{width:22px;height:22px;accent-color:var(--brick)}
-.tl{margin:8px 0 0;padding:0;list-style:none}
+.st{width:84px;text-align:center;flex:none}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ink);margin:6px auto 8px}
+.st:not(.fix) .dot{background:var(--bg);box-shadow:inset 0 0 0 2px var(--ink)}
+.st b{display:block;font-size:12.5px;line-height:1.25;font-weight:500;color:var(--mute)}
+.seg{width:52px;flex:none;position:relative;height:20px}
+.seg i{position:absolute;left:-16px;right:-16px;top:10px;border-top:1.5px solid var(--mute)}
+.seg.walk i{border-top-style:dotted;border-top-width:2px}
+.seg.rail i,.seg.t i{border-top-style:dashed}
+.seg em{position:absolute;top:15px;left:-16px;right:-16px;text-align:center;font-style:normal;font-size:12px;white-space:nowrap;color:var(--mute)}
+.rail{display:flex;gap:10px;align-items:center;font-size:15px;margin-top:8px;min-height:44px;color:var(--mute)}
+.rail input{width:20px;height:20px;accent-color:var(--ink)}
+.tl{margin:6px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
 .tl li{border-bottom:1px solid var(--line)}
-.row{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;background:none;border:0;padding:14px 0;text-align:left;min-height:64px}
-.row .t{font:700 20px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
-.row .n{font-weight:600;font-size:17px;line-height:1.25;display:block}
+.row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;background:none;border:0;padding:13px 0;text-align:left;min-height:62px}
+.row .t{font-size:15px;font-weight:550;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row .n{font-weight:550;font-size:16px;line-height:1.3;display:block}
 .row .l{font-size:13px;color:var(--mute);display:block}
-.chip{font-size:13px;border-radius:99px;padding:3px 10px;background:var(--panel);white-space:nowrap}
-.chip.drive{color:var(--blue)}.chip.walk{color:var(--green)}.chip.rail,.chip.t{color:var(--gold)}
-.fixd .n::after{content:" · fixed";font-weight:400;font-size:13px;color:var(--mute)}
-.off .row{opacity:.45}
-.more{display:none;padding:0 0 16px 82px}
+.chip{font-size:12.5px;color:var(--mute);white-space:nowrap}
+.fixd .t{color:var(--mute)}
+.mine{font-size:12px;color:var(--link);font-weight:500}
+.off .row{opacity:.4}
+.more{display:none;padding:0 0 16px 76px}
 li.open .more{display:block}
-li.open .row{padding-bottom:6px}
-.more p{margin:0 0 10px;color:var(--mute);font-size:15px}
-.warn{color:var(--brick);font-weight:600}
+li.open .row{padding-bottom:4px}
+.more p{margin:0 0 12px;color:var(--mute);font-size:15px}
+.warn{color:#b0413e;font-weight:500}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
-.btn{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:44px;font-size:15px}
-.btn.pri{background:var(--brick);border-color:var(--brick);color:#fff;font-weight:600}
-.tiny{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
+.btn{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:44px;font-size:15px}
+.btn.pri{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:550}
+.tiny{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px}
 label.f{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
 input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px;width:100%}
 textarea{min-height:56px;resize:vertical}
-:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.addbar{margin:14px 0 0}
-.addbar .btn{width:100%;min-height:50px;font-size:16px}
-h2{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:34px 0 4px}
-.hint{color:var(--mute);font-size:15px;margin:0 0 12px}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.addbar{margin:16px 0 0}
+.addbar .btn{width:100%;min-height:48px}
+h2{font-size:20px;font-weight:650;letter-spacing:-.01em;margin:40px 0 4px}
+.hint{color:var(--mute);font-size:15px;margin:0 0 14px}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.tile{background:var(--panel);border:0;border-radius:14px;padding:14px;text-align:left;min-height:76px;display:flex;flex-direction:column;justify-content:space-between}
-.tile b{font:700 19px/1.15 "Barlow Condensed",sans-serif}
+.tile{background:var(--panel);border:0;border-radius:12px;padding:14px;text-align:left;min-height:70px;display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+.tile b{font-size:15px;font-weight:600}
 .tile span{font-size:13px;color:var(--mute)}
-.sheet{position:fixed;inset:0;background:rgba(10,15,20,.5);display:none;z-index:20}
+.tile.me{background:var(--ink);color:var(--bg)}
+.tile.me span{color:inherit;opacity:.7}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;z-index:20}
 .sheet.on{display:flex;align-items:flex-end;justify-content:center}
-.pan{background:var(--bg);width:100%;max-width:640px;max-height:88vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;overflow:hidden}
-.ph{padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.pan{background:var(--bg);width:100%;max-width:640px;max-height:88vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column;overflow:hidden}
+.ph{padding:14px 18px 12px;border-bottom:1px solid var(--line)}
 .ph .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
-.ph h3{margin:0;font:700 22px/1.15 "Barlow Condensed",sans-serif}
-.pb{overflow-y:auto;padding:6px 16px 28px;flex:1}
-.pb h4{margin:16px 0 6px;font-size:13px;color:var(--mute);font-weight:600}
-.opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 0;text-align:left;min-height:60px}
-.opt b{font-size:16px;font-weight:600}
+.ph h3{margin:0;font-size:17px;font-weight:600}
+.pb{overflow-y:auto;padding:4px 18px 28px;flex:1}
+.pb h4{margin:18px 0 4px;font-size:13px;color:var(--mute);font-weight:500}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 0;text-align:left;min-height:60px}
+.opt b{font-size:15.5px;font-weight:550}
 .opt small{grid-column:1;font-size:13px;color:var(--mute)}
-.opt .go{grid-row:1/3;grid-column:2;background:var(--brick);color:#fff;border-radius:99px;width:36px;height:36px;display:grid;place-items:center;font-size:20px;font-weight:600}
-.opt.cur .go{background:var(--panel);color:var(--mute);font-size:14px;width:auto;padding:0 10px}
-.back{background:none;border:0;color:var(--blue);padding:8px 0;min-height:40px;font-size:15px}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:15px;opacity:0;pointer-events:none;z-index:30;white-space:nowrap}
+.opt .go{grid-row:1/4;grid-column:2;border:1px solid var(--line);border-radius:99px;width:34px;height:34px;display:grid;place-items:center;font-size:18px}
+.opt.cur .go{width:auto;padding:0 10px;font-size:12.5px;color:var(--mute)}
+.back{background:none;border:0;color:var(--link);padding:8px 0;min-height:40px;font-size:15px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;z-index:30;white-space:nowrap}
 .toast.on{opacity:1}
-footer{padding:30px 0 40px;color:var(--mute);font-size:13px}
+footer{padding:36px 0 44px;color:var(--mute);font-size:13px}
 @media(min-width:620px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:420px){.row{grid-template-columns:58px minmax(0,1fr) auto;gap:10px}.more{padding-left:68px}}
+@media(max-width:420px){.row{grid-template-columns:56px minmax(0,1fr) auto;gap:10px}.more{padding-left:66px}}
 @media(prefers-reduced-motion:no-preference){.toast{transition:opacity .2s}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><h1>Boston Trip Planner</h1><div class="tot">Driving: <b id="tDay"></b> today · <b id="tAll"></b> all trip</div></header>
+  <header><h1>Boston Trip Planner</h1><div class="tot">Driving <b id="tDay"></b> this day · <b id="tAll"></b> all trip</div></header>
   <nav class="days" id="days"></nav>
 </div>
 <section class="band"><div class="wrap">
@@ -113,7 +115,7 @@ footer{padding:30px 0 40px;color:var(--mute);font-size:13px}
   <ul class="tl" id="tl"></ul>
   <div class="addbar"><button class="btn" id="addBtn">+ Add something to this day</button></div>
   <h2>Ideas</h2>
-  <p class="hint">Tap a category to browse, then tap + to add it to the day you're on.</p>
+  <p class="hint">Your list is first. Tap a category, then + to add it to the day you're on.</p>
   <div class="tiles" id="tiles"></div>
 </main>
 <footer class="wrap"><div class="acts" style="margin-bottom:12px"><button class="btn" id="copy">Copy plan as text</button><button class="btn" id="reset">Start over</button></div>Drive times are rough estimates without traffic; open a stop and use Fix drive time to correct one. Holiday hours change, so check before you go. Halal status per Zabihah and the restaurants. Weather as of Wed Nov 25. Your plan saves in this browser.</footer>
@@ -121,7 +123,7 @@ footer{padding:30px 0 40px;color:var(--mute);font-size:13px}
 <div class="toast" id="toast"></div>
 <script>
 {
-const CATS={hist:"History",mus:"Museums",walk:"Neighborhoods",hol:"Holiday events",view:"Views & water",fun:"Indoor fun",show:"Shows & sports",trip:"Day trips",near:"Near Framingham",food:"Halal food",cof:"Coffee & sweets"};
+const CATS={mine:"Your list",hist:"History",mus:"Museums",walk:"Neighborhoods",hol:"Holiday events",view:"Views & water",fun:"Indoor fun",show:"Shows & sports",trip:"Day trips",near:"Near Framingham",food:"Halal food",eat:"Restaurants",cof:"Coffee & sweets",shop:"Shops"};
 // id, name, cat, area, lat, lng, in/out/mix, cost, minutes, description, open days (T=Thu F=Fri S=Sat U=Sun)
 const RAW=[
 ["freedom","Freedom Trail, full walk","hist","Downtown to Charlestown",42.3550,-71.0640,"out","Free",180,"2.5-mile red line past 16 historic sites. Do the downtown half if short on time.","TFSU"],
@@ -217,25 +219,51 @@ const RAW=[
 ["arwa","Arwa Yemeni Coffee","cof","Brookline",42.3425,-71.1213,"in","$",40,"Yemeni coffee, qishr, Adeni tea and honey cardamom lattes.","FSU"],
 ["render","Render Coffee","cof","South End",42.3420,-71.0730,"in","$",25,"Cozy neighborhood café with well-made espresso.","FSU"],
 ["curio","Curio Coffee","cof","Cambridge",42.3730,-71.0880,"in","$",30,"Small-batch roasts and Liège waffles.","FSU"],
-["mikes","Mike's Pastry","cof","North End",42.3643,-71.0544,"in","$",20,"The famous cannoli line. Cash only, busy on weekends.","FSU"]
+["mikes","Mike's Pastry","cof","North End",42.3643,-71.0544,"in","$",20,"The famous cannoli line. Cash only, busy on weekends.","FSU"],
+["eva","Eva","eat","Newbury St, Back Bay",42.3487,-71.0850,"in","$$",75,"Mediterranean spot with weekend brunch and the biggest patio in Back Bay. 279a Newbury St.","FSU"],
+["reunion","Reunion","cof","South Boston",42.3405,-71.0560,"in","$",40,"Cozy café, great lattes, matcha and breakfast sandwiches. 75 W Broadway.","FSU"],
+["vlseaport","Van Leeuwen, Seaport","cof","Seaport",42.3515,-71.0440,"in","$",25,"NYC ice cream chain. 131 Seaport Blvd.","FSU"],
+["vlfenway","Van Leeuwen, Fenway","cof","Fenway",42.3445,-71.0985,"in","$",25,"Ice cream near the Gardner and Fenway Park. 86 Van Ness St.","FSU"],
+["collegepizza","College Pizza","eat","Fenway",42.3437,-71.0985,"in","$",30,"Cheap student favorite slices. 50 Queensberry St.","FSU"],
+["christiansci","Christian Science Plaza","walk","Back Bay",42.3445,-71.0855,"out","Free",30,"Huge reflecting pool and the domed Mother Church. The Mapparium is right here too.","TFSU"],
+["bychae","byChae matcha","cof","Newbury St, Back Bay",42.3497,-71.0820,"in","$",20,"Viral matcha brand with a shop at 222 Newbury St. Grab a matcha tin. Confirm it's open.","FSU"],
+["bhbooks","Beacon Hill Books & Cafe","shop","Charles St, Beacon Hill",42.3575,-71.0705,"in","Free",40,"The hidden bookstore: a townhouse with books on every floor and a tearoom. Closed Mondays.","FSU"],
+["blackstones","Blackstones of Beacon Hill","shop","Charles St, Beacon Hill",42.3565,-71.0705,"in","Free",25,"Gift and kitchen shop on Charles St for 40+ years. 40 Charles St.","FSU"],
+["brattle","Brattle Book Shop","shop","Downtown Crossing",42.3550,-71.0625,"out","Free",30,"The outdoor bookshop: a lot of used-book carts between brick walls. 9 West St.","FSU"],
+["modern","Modern Pastry","cof","North End",42.3632,-71.0545,"in","$",25,"The cannoli locals pick over Mike's. 257 Hanover St.","FSU"],
+["presto","Presto Pasta","eat","North End",42.3625,-71.0530,"in","$$",35,"Handmade pasta to go, made in the window. Open 11 to 8. 135 Richmond St.","FSU"],
+["langolino","L'Angolino gift shop","shop","North End",42.3636,-71.0536,"in","Free",20,"Boston souvenirs and the photo booth. 4 North Square.","FSU"],
+["brickst","Brick Street Bagels","cof","Beacon Hill / South Boston",42.3600,-71.0710,"in","$",25,"Viral bagels. A Beacon Hill shop at 160 Charles St was due this fall; the South Boston flagship is the sure bet.","FSU"],
+["sekitchen","South End kitchen store","shop","South End",42.3420,-71.0720,"in","Free",30,"From your notes. Add the exact store name when you remember it.","FSU"],
+["hammond","Hammond Castle","trip","Gloucester, ~1 hr 15",42.5870,-70.6720,"in","$$",120,"Medieval-style castle museum on the ocean, decorated for Deck the Halls. Daily 9 to 3:30; reserve ahead for parking.","FSU"],
+["copslide","Cop slide, City Hall Plaza","fun","Government Center",42.3604,-71.0580,"out","Free",20,"The giant police-officer slide at the City Hall Plaza playground.","TFSU"],
+["kismet","Kismet","cof","Huron Ave, Cambridge",42.3800,-71.1400,"in","$",30,"Croissants and coffee from the Iggy's Bread team, open 7 to 1. Couldn't confirm the free dates.","FSU"],
+["bgstore","Boston General Store","shop","Coolidge Corner, Brookline",42.3420,-71.1215,"in","Free",30,"Well-made kitchen, home and gift goods. 305 Harvard St.","FSU"],
+["jafra","Jafra Cafe & Lounge","eat","Inman Square, Cambridge",42.3720,-71.0990,"out","$$",90,"Palestinian-owned hookah patio with heat lamps; much of the food is halal. 187 Hampshire St.","FSU"]
 ];
-const C={};RAW.forEach(r=>{C[r[0]]={id:r[0],n:r[1],cat:r[2],area:r[3],ll:[r[4],r[5]],wx:r[6],cost:r[7],dur:r[8],s:r[9],days:r[10]}});
+const MINE=new Set(["eva","reunion","vlseaport","vlfenway","collegepizza","christiansci","bychae","bhbooks","blackstones","brattle","modern","presto","langolino","brickst","sekitchen","hammond","copslide","kismet","bgstore","jafra","gardner","newbury","common","bpl","beaconhill","fenway","seaport","faneuil","grace","mikes","northend"]);
+const C={};RAW.forEach(r=>{C[r[0]]={id:r[0],n:r[1],cat:r[2],area:r[3],ll:[r[4],r[5]],wx:r[6],cost:r[7],dur:r[8],s:r[9],days:r[10],mine:MINE.has(r[0])}});
 const SP={home:{n:"Cousin's house",ll:[42.2793,-71.4162],s:"Home base in Framingham."},logan:{n:"Logan Airport",ll:[42.3656,-71.0096],city:1,s:""},masjid:{n:"Framingham masjid",ll:[42.2880,-71.4215],s:"Islamic Society of Framingham, 234 Union Ave. Confirm with your cousin."},cousins:{n:"Other cousins",fixed:{min:30,mi:20},s:"About 30 minutes away. Fix the drive time once you know the town."}};
 const place=id=>SP[id]||C[id];
 const isCity=p=>p&&(p.city||(p.ll&&p.ll[0]>42.30&&p.ll[0]<42.40&&p.ll[1]>-71.14&&p.ll[1]<-71.00));
 const DL=["T","F","S","U"];
 const W=[
- {d:"Thu",date:"Nov 26",wx:"Heavy rain",p:75,hi:46,lo:32,tip:"Thanksgiving. Most places are closed, so keep it easy.",start:"logan",rail:false,stops:[
-  ["12:45","Arrive","logan",1,"Grab bags and the rental."],["13:30","Lunch","tawakal"],["14:45","Settle in","home",1,"Drop bags, Dhuhr and Asr (~2:10)."],["15:30","Afternoon","home",0,"Rest and help cook. It's pouring."],["18:00","Thanksgiving dinner","home",1,"Confirm the time with your cousin."]]},
- {d:"Fri",date:"Nov 27",wx:"Drizzle",p:40,hi:50,lo:42,tip:"Mostly indoors anyway. Bring an umbrella.",start:"home",rail:false,stops:[
-  ["08:30","Morning","natick"],["10:45","Get ready","home",1,"Dress for the nikkah."],["12:15","Jumma","masjid",1,"Confirm the exact time. Arrive early."],["13:30","Nikkah reception","masjid",1,"Pray Asr there, Maghrib (~4:15) before leaving."],["17:00","Evening","cousins",0,"Dinner with the other cousins. Bring sweets."],["22:00","Back home","home",1,""]]},
- {d:"Sat",date:"Nov 28",wx:"Cloudy, dry",p:10,hi:49,lo:39,tip:"The dry day. Spend it in the city.",start:"home",rail:true,stops:[
-  ["10:00","Coffee","grace"],["10:30","Late morning","snowport"],["12:30","Midday","freedom"],["14:00","Lunch","blackseed"],["15:00","Afternoon","northend"],["16:30","After sunset","lights"],["18:00","Dinner","yemen"],["20:00","Head back","home",1,"Check the last train before dinner."]]},
+ {d:"Thu",date:"Nov 26",wx:"Heavy rain",p:75,hi:46,lo:32,tip:"Thanksgiving. Almost everything is closed and it's pouring, so it's a family day.",start:"logan",rail:false,stops:[
+  ["12:45","Arrive","logan",1,"Grab bags and the rental."],["14:00","Settle in","home",1,"Dhuhr and Asr (~2:10). Rest up."],["18:00","Thanksgiving dinner","home",1,"Confirm the time with your cousin."]]},
+ {d:"Fri",date:"Nov 27",wx:"Drizzle",p:40,hi:50,lo:42,tip:"Nikkah midday, then Seaport, ice cream and hookah in the evening. Bring an umbrella.",start:"home",rail:false,stops:[
+  ["09:00","Morning","home",0,"Slow morning. Natick Mall is 10 minutes away if you want Black Friday."],["10:45","Get ready","home",1,"Dress for the nikkah."],["12:15","Jumma","masjid",1,"Confirm the exact time. Arrive early."],["13:30","Nikkah reception","masjid",1,"Pray Asr there, Maghrib (~4:15) before leaving."],
+  ["17:00","Other cousins","cousins",0,"Skipped for the Boston night. Tap Bring back to swap them in, or invite them along.",1],
+  ["17:45","Dinner","seaport",0,"Dinner in the Seaport. Snowport is right there too, open till 9."],["19:15","Ice cream","vlseaport"],["20:30","Hookah","jafra",0,"Outdoor patio with heat lamps, so dress warm."],["22:30","Back home","home",1,""]]},
+ {d:"Sat",date:"Nov 28",wx:"Cloudy, dry",p:10,hi:49,lo:39,tip:"The big city day: Back Bay and Fenway, Beacon Hill at sunset, North End at night.",start:"home",rail:true,stops:[
+  ["10:00","Brunch","eva",0,"Take the train to Back Bay station, about a 10-minute walk."],["11:15","Matcha tin","bychae"],["11:45","Walk","christiansci"],["12:30","Museum","gardner",0,"Book a timed ticket."],
+  ["14:00","Lunch","collegepizza"],["14:45","Photo stop","fenway",0,"Walk by the park and Lansdowne St. Tour is optional."],["15:30","Library","bpl",0,"Bates Hall reading room."],
+  ["16:10","Gardens","common",0,"Public Garden first, then the Common. Your note: the newspaper photo in the garden. Sunset ~4:15."],["16:45","Beacon Hill","beaconhill",0,"Acorn St, then Charles St."],["17:10","Bookstore","bhbooks"],["17:40","Shopping","blackstones",0,"Check closing time."],
+  ["18:20","Quincy Market","faneuil",0,"Tree and Blink lights after dark."],["19:00","Dinner","presto",0,"Closes at 8."],["19:45","Cannoli","modern"],["20:05","Photo booth","langolino",0,"Check it's still open this late."],["20:45","Head back","home",1,"Train from South Station. Check the last train before dinner."]]},
  {d:"Sun",date:"Nov 29",wx:"Cloudy, dry",p:10,hi:56,lo:38,tip:"Flight day. BOS 1:30 pm, ORD 4:27 pm to CLE.",start:"home",rail:false,stops:[
-  ["08:00","Breakfast and pack","home",1,""],["10:00","Coffee on the way","arwa"],["11:15","At Logan","logan",1,"BOS 1:30 pm, lands ORD 3:23. ORD 4:27 pm, lands CLE 7:00."]]}
+  ["08:00","Breakfast and pack","home",1,""],["09:45","Coffee","kismet"],["11:15","At Logan","logan",1,"BOS 1:30 pm, lands ORD 3:23. ORD 4:27 pm, lands CLE 7:00."]]}
 ];
-const KEY="bostrip-v3";
-const fresh=()=>({day:0,rail:W.map(d=>d.rail),stops:W.map(d=>d.stops.map((s,i)=>({id:d.d+i,t:s[0],l:s[1],p:s[2],lock:!!s[3],note:s[4]||"",ov:null,skip:false})))});
+const KEY="bostrip-v4";
+const fresh=()=>({day:0,rail:W.map(d=>d.rail),stops:W.map(d=>d.stops.map((s,i)=>({id:d.d+i,t:s[0],l:s[1],p:s[2],lock:!!s[3],note:s[4]||"",ov:null,skip:!!s[5]})))});
 let S=fresh();
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.stops&&s.stops.length===4)S=s;}catch(e){}
 let open=null,sheet=null;
@@ -274,25 +302,25 @@ function render(){
  const live=pl.filter(x=>!x.off);
  $("route").innerHTML=live.map((x,j)=>{const P=place(x.s.p),seg=x.g?`<div class="seg ${x.g.mode}"><i></i><em>${dur(x.g.min)}</em></div>`:"";
   const pre=j===0&&x.g?`<div class="st fix"><div class="dot"></div><b>${esc(place(day.start).n)}</b></div>`:"";
-  return pre+(j>0||x.g?seg:"")+`<div class="st${x.s.lock?" fix":""}"><div class="dot"></div><b>${esc(P.n)}</b></div>`}).join("");
+  return pre+(j>0||x.g?seg:"")+`<div class="st${x.s.lock?" fix":""}"><div class="dot"></div><b>${esc(C[x.s.p]?P.n:x.s.l)}</b></div>`}).join("");
  $("tDay").textContent=dur(driveTot(pl));
  $("tAll").textContent=dur(W.reduce((a,_,j)=>a+driveTot(plan(j)),0));
  $("tl").innerHTML=pl.map(x=>{const s=x.s,P=place(s.p),c=C[s.p],g=x.g;
-  const chip=x.off?`<span class="chip">skipped</span>`:g?`<span class="chip ${g.mode}">${dur(g.min)} ${MN[g.mode]}</span>`:"";
+  const chip=x.off?`<span class="chip">skipped</span>`:g?`<span class="chip">${dur(g.min)} ${MN[g.mode]}</span>`:"";
   const desc=[c?c.s:P.s,s.note].filter(Boolean).join(" ");
   return `<li class="${s.lock?"fixd":""}${x.off?" off":""}${open===s.id?" open":""}">
-   <button class="row" data-open="${s.id}" aria-expanded="${open===s.id}"><span class="t">${fmtS(s.t)}</span><span><span class="n">${esc(P.n)}</span><span class="l">${esc(s.l)}${c?" · "+esc(c.area):""}</span></span>${chip}</button>
+   <button class="row" data-open="${s.id}" aria-expanded="${open===s.id}"><span class="t">${fmtS(s.t)}</span><span><span class="n">${esc(c?P.n:s.l)}</span><span class="l">${c?esc(s.l)+" · "+esc(c.area):esc(P.n)}${c&&c.mine?' · <span class="mine">your list</span>':""}</span></span>${chip}</button>
    <div class="more">${!openOn(s.p,i)?`<p class="warn">Closed on ${day.d}. Tap Swap to pick something else.</p>`:""}${desc?`<p>${esc(desc)}</p>`:""}
     <div class="acts">${s.lock?"":`<button class="btn pri" data-swap="${s.id}">Swap</button>`}<button class="btn" data-skip="${s.id}">${x.off?"Bring back":"Skip"}</button>${s.lock?"":`<button class="btn" data-del="${s.id}">Remove</button>`}</div>
     <div class="tiny"><label class="f">Time<input type="time" data-time="${s.id}" value="${s.t}"></label><label class="f">Fix drive time (min)<input type="number" min="0" data-ov="${s.id}" value="${g?g.min:0}"></label><label class="f" style="grid-column:1/-1">Notes<textarea data-note="${s.id}" placeholder="Reservation, address, who's coming">${esc(s.note)}</textarea></label></div>
    </div></li>`}).join("");
- const counts={};Object.values(C).forEach(c=>{if(c.days.includes(DL[i]))counts[c.cat]=(counts[c.cat]||0)+1});
- $("tiles").innerHTML=Object.entries(CATS).filter(([k])=>counts[k]).map(([k,v])=>`<button class="tile" data-cat="${k}"><b>${v}</b><span>${counts[k]} open ${day.d}</span></button>`).join("");
+ const counts={};Object.values(C).forEach(c=>{if(c.days.includes(DL[i])){counts[c.cat]=(counts[c.cat]||0)+1;if(c.mine)counts.mine=(counts.mine||0)+1}});
+ $("tiles").innerHTML=Object.entries(CATS).filter(([k])=>counts[k]).map(([k,v])=>`<button class="tile${k==="mine"?" me":""}" data-cat="${k}"><b>${v}</b><span>${counts[k]} open ${day.d}</span></button>`).join("");
  save();
 }
 function prevOf(t){let prev=W[S.day].start;for(const s of sorted(S.day)){if(toMin(s.t)>=toMin(t))break;if(!s.skip)prev=s.p}return prev}
 function optRow(c,from,curId){const g=est(from,c.id,S.rail[S.day]),cur=c.id===curId;
- return `<button class="opt${cur?" cur":""}" data-pick="${c.id}"><b>${esc(c.n)}</b><span class="go">${cur?"Current":"+"}</span><small>${esc(c.area)} · ${g?dur(g.min)+" "+MN[g.mode]:"right here"} · ${c.cost}${c.wx==="in"?" · indoor":""}</small><small>${esc(c.s)}</small></button>`}
+ return `<button class="opt${cur?" cur":""}" data-pick="${c.id}"><b>${esc(c.n)}</b><span class="go">${cur?"Current":"+"}</span><small>${esc(c.area)} · ${g?dur(g.min)+" "+MN[g.mode]:"right here"} · ${c.cost}${c.wx==="in"?" · indoor":""}${c.mine?' · <span class="mine">your list</span>':""}</small><small>${esc(c.s)}</small></button>`}
 function list(filter,from){return Object.values(C).filter(c=>openOn(c.id,S.day)&&filter(c)).map(c=>({c,m:(est(from,c.id,S.rail[S.day])||{min:0}).min})).sort((a,b)=>a.m-b.m).map(x=>x.c)}
 function renderSheet(){
  const sw=sheet.id?find(sheet.id):null,t=sw?sw.t:sheet.t,from=prevOf(t),q=$("sq").value.trim().toLowerCase(),cur=sw?sw.p:null;
@@ -300,10 +328,10 @@ function renderSheet(){
  $("shTimeBox").innerHTML=sw?"":`<label class="f" style="margin-top:8px">At what time?<input type="time" id="shTime" value="${t}"></label>`;
  let h="";
  if(q){const L=list(c=>(c.n+" "+c.area+" "+c.s+" "+CATS[c.cat]).toLowerCase().includes(q),from);h=L.length?L.map(c=>optRow(c,from,cur)).join(""):`<p class="hint" style="margin-top:14px">Nothing found for that.</p>`}
- else if(sheet.cat){h=`<button class="back" data-cat="">← All categories</button>`+list(c=>c.cat===sheet.cat,from).map(c=>optRow(c,from,cur)).join("")}
+ else if(sheet.cat){h=`<button class="back" data-cat="">← All categories</button>`+list(c=>sheet.cat==="mine"?c.mine:c.cat===sheet.cat,from).map(c=>optRow(c,from,cur)).join("")}
  else{const base=sw&&C[cur]?C[cur].cat:sw&&/lunch|dinner/i.test(sw.l)?"food":sw&&/coffee/i.test(sw.l)?"cof":null;
-  const top=list(c=>!base||c.cat===base,from).slice(0,6);
-  h=`<h4>${base?"Closest "+CATS[base].toLowerCase():"Closest to the stop before"}</h4>`+top.map(c=>optRow(c,from,cur)).join("")+`<h4>Or browse a category</h4><div class="tiles">`+Object.entries(CATS).map(([k,v])=>`<button class="tile" data-cat="${k}"><b>${v}</b><span>${list(c=>c.cat===k,from).length} options</span></button>`).join("")+`</div>`}
+  const mineL=list(c=>c.mine&&c.id!==cur,from).slice(0,5),top=list(c=>(!base||c.cat===base)&&!c.mine,from).slice(0,5);
+  h=`<h4>From your list, closest first</h4>`+mineL.map(c=>optRow(c,from,cur)).join("")+`<h4>${base?"Other "+CATS[base].toLowerCase()+" nearby":"Other ideas nearby"}</h4>`+top.map(c=>optRow(c,from,cur)).join("")+`<h4>Or browse a category</h4><div class="tiles">`+Object.entries(CATS).map(([k,v])=>`<button class="tile${k==="mine"?" me":""}" data-cat="${k}"><b>${v}</b><span>${list(c=>k==="mine"?c.mine:c.cat===k,from).length} options</span></button>`).join("")+`</div>`}
  $("shBody").innerHTML=h;
 }
 function openSheet(o){sheet=o;$("sq").value="";renderSheet();$("sheet").classList.add("on");document.body.classList.add("lock");$("shBody").scrollTop=0}

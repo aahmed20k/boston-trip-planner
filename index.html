@@ -243,26 +243,31 @@ const RAW=[
 ];
 const MINE=new Set(["eva","reunion","vlseaport","vlfenway","collegepizza","christiansci","bychae","bhbooks","blackstones","brattle","modern","presto","langolino","brickst","sekitchen","hammond","copslide","kismet","bgstore","jafra","gardner","newbury","common","bpl","beaconhill","fenway","seaport","faneuil","grace","mikes","northend"]);
 const C={};RAW.forEach(r=>{C[r[0]]={id:r[0],n:r[1],cat:r[2],area:r[3],ll:[r[4],r[5]],wx:r[6],cost:r[7],dur:r[8],s:r[9],days:r[10],mine:MINE.has(r[0])}});
-const SP={home:{n:"Cousin's house",ll:[42.2793,-71.4162],s:"Home base in Framingham."},logan:{n:"Logan Airport",ll:[42.3656,-71.0096],city:1,s:""},masjid:{n:"Framingham masjid",ll:[42.2880,-71.4215],s:"Islamic Society of Framingham, 234 Union Ave. Confirm with your cousin."},cousins:{n:"Other cousins",fixed:{min:30,mi:20},s:"About 30 minutes away. Fix the drive time once you know the town."}};
+const SP={home:{n:"Cousin's house",ll:[42.2793,-71.4162],s:"Home base in Framingham."},logan:{n:"Logan Airport",ll:[42.3656,-71.0096],city:1,s:""},masjid:{n:"Framingham masjid",ll:[42.2880,-71.4215],s:"Islamic Society of Framingham, 234 Union Ave. Confirm with your cousin."},isbcc:{n:"ISBCC mosque",ll:[42.3317,-71.0956],city:1,s:"Islamic Society of Boston Cultural Center, 100 Malcolm X Blvd, Roxbury. The biggest masjid in New England."},reception:{n:"Reception venue",fixed:{min:10,mi:3},s:"Placeholder in Framingham. Fix the drive time once you know the venue."},cousins:{n:"Other cousins",fixed:{min:30,mi:20},s:"About 30 minutes away. Fix the drive time once you know the town."}};
 const place=id=>SP[id]||C[id];
 const isCity=p=>p&&(p.city||(p.ll&&p.ll[0]>42.30&&p.ll[0]<42.40&&p.ll[1]>-71.14&&p.ll[1]<-71.00));
 const DL=["T","F","S","U"];
 const W=[
  {d:"Thu",date:"Nov 26",wx:"Heavy rain",p:75,hi:46,lo:32,tip:"Thanksgiving. Almost everything is closed and it's pouring, so it's a family day.",start:"logan",rail:false,stops:[
   ["12:45","Arrive","logan",1,"Grab bags and the rental."],["14:00","Settle in","home",1,"Dhuhr and Asr (~2:10). Rest up."],["18:00","Thanksgiving dinner","home",1,"Confirm the time with your cousin."]]},
- {d:"Fri",date:"Nov 27",wx:"Drizzle",p:40,hi:50,lo:42,tip:"Nikkah midday, then Seaport, ice cream and hookah in the evening. Bring an umbrella.",start:"home",rail:false,stops:[
-  ["09:00","Morning","home",0,"Slow morning. Natick Mall is 10 minutes away if you want Black Friday."],["10:45","Get ready","home",1,"Dress for the nikkah."],["12:15","Jumma","masjid",1,"Confirm the exact time. Arrive early."],["13:30","Nikkah reception","masjid",1,"Pray Asr there, Maghrib (~4:15) before leaving."],
-  ["17:00","Other cousins","cousins",0,"Skipped for the Boston night. Tap Bring back to swap them in, or invite them along.",1],
-  ["17:45","Dinner","seaport",0,"Dinner in the Seaport. Snowport is right there too, open till 9."],["19:15","Ice cream","vlseaport"],["20:30","Hookah","jafra",0,"Outdoor patio with heat lamps, so dress warm."],["22:30","Back home","home",1,""]]},
- {d:"Sat",date:"Nov 28",wx:"Cloudy, dry",p:10,hi:49,lo:39,tip:"The big city day: Back Bay and Fenway, Beacon Hill at sunset, North End at night.",start:"home",rail:true,stops:[
-  ["10:00","Brunch","eva",0,"Take the train to Back Bay station, about a 10-minute walk."],["11:15","Matcha tin","bychae"],["11:45","Walk","christiansci"],["12:30","Museum","gardner",0,"Book a timed ticket."],
-  ["14:00","Lunch","collegepizza"],["14:45","Photo stop","fenway",0,"Walk by the park and Lansdowne St. Tour is optional."],["15:30","Library","bpl",0,"Bates Hall reading room."],
-  ["16:10","Gardens","common",0,"Public Garden first, then the Common. Your note: the newspaper photo in the garden. Sunset ~4:15."],["16:45","Beacon Hill","beaconhill",0,"Acorn St, then Charles St."],["17:10","Bookstore","bhbooks"],["17:40","Shopping","blackstones",0,"Check closing time."],
-  ["18:20","Quincy Market","faneuil",0,"Tree and Blink lights after dark."],["19:00","Dinner","presto",0,"Closes at 8."],["19:45","Cannoli","modern"],["20:05","Photo booth","langolino",0,"Check it's still open this late."],["20:45","Head back","home",1,"Train from South Station. Check the last train before dinner."]]},
+ {d:"Fri",date:"Nov 27",wx:"Drizzle",p:40,hi:50,lo:42,tip:"City day: South Boston and the Seaport in the morning, jumma at ISBCC, Fenway and Back Bay in the afternoon, then back for the reception at 8.",start:"home",rail:false,stops:[
+  ["10:00","Breakfast","reunion",0,"Leave Framingham around 9:15."],["11:15","Holiday market","snowport",0,"Opens at 11 on Friday. Walk the Seaport after."],
+  ["12:20","Jumma","isbcc",1,"Arrive by 12:20. Confirm the jumma time on isbcc.org; big crowds, so park early."],
+  ["13:45","Lunch","collegepizza"],["14:30","Museum","gardner",0,"Open 11 to 5 Friday. Book a timed ticket."],["15:50","Photo stop","fenway",0,"Walk by the park while it's still light. Sunset ~4:15."],["16:20","Ice cream","vlfenway",0,"Pray Maghrib after sunset."],
+  ["16:50","Walk","christiansci",0,"The reflecting pool lit up at dusk."],["17:15","Matcha tin","bychae",0,"Then walk Newbury St."],
+  ["18:15","Head back","home",1,"Friday traffic, so give it an hour. Change for the reception."],["20:00","Nikkah reception","reception",1,"Confirm the venue and time."],
+  ["17:00","Other cousins","cousins",0,"Skipped for the city day. Tap Bring back if you can fit them in.",1]]},
+ {d:"Sat",date:"Nov 28",wx:"Cloudy, dry",p:10,hi:49,lo:39,tip:"Outdoor and photo stops while it's light, Quincy Market lights after dark, North End dinner, then hookah in Cambridge.",start:"home",rail:false,stops:[
+  ["10:00","Brunch","eva",0,"Leave Framingham ~9:10. Park once for the day near the Common and walk."],["11:15","Library","bpl",0,"Bates Hall reading room."],
+  ["11:50","Gardens","common",0,"Public Garden, then the Common. Your note: the newspaper photo in the garden."],["12:35","Beacon Hill","beaconhill",0,"Acorn St in daylight, then Charles St."],
+  ["13:05","Bookstore","bhbooks",0,"Open 8 to 9 on Saturday. Tea and popovers upstairs."],["13:45","Shopping","blackstones"],
+  ["14:20","Outdoor bookshop","brattle",0,"Pray Asr (~2:10) around here."],["14:50","Cop slide","copslide"],["15:15","Photo booth","langolino",0,"North End, while the shop is open."],
+  ["15:40","North End walk","northend",0,"Paul Revere House and Old North Church."],["16:30","Quincy Market","faneuil",0,"Tree and Blink lights after dark. Maghrib ~4:15."],
+  ["17:15","Dinner","presto",0,"Open till 8."],["18:00","Cannoli","modern"],["19:00","Hookah","jafra",0,"Heat-lamp patio in Inman Square. Dress warm."],["21:00","Back home","home",1,""]]},
  {d:"Sun",date:"Nov 29",wx:"Cloudy, dry",p:10,hi:56,lo:38,tip:"Flight day. BOS 1:30 pm, ORD 4:27 pm to CLE.",start:"home",rail:false,stops:[
   ["08:00","Breakfast and pack","home",1,""],["09:45","Coffee","kismet"],["11:15","At Logan","logan",1,"BOS 1:30 pm, lands ORD 3:23. ORD 4:27 pm, lands CLE 7:00."]]}
 ];
-const KEY="bostrip-v4";
+const KEY="bostrip-v5";
 const fresh=()=>({day:0,rail:W.map(d=>d.rail),stops:W.map(d=>d.stops.map((s,i)=>({id:d.d+i,t:s[0],l:s[1],p:s[2],lock:!!s[3],note:s[4]||"",ov:null,skip:!!s[5]})))});
 let S=fresh();
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.stops&&s.stops.length===4)S=s;}catch(e){}
